@@ -57,7 +57,9 @@ export function setupCanvas(cesdk: CreativeEditorSDK): void {
           : [selected];
       if (!takers.some((block) => takesLayout(engine, block))) return;
 
-      const isOpen = cesdk.ui.isPanelOpen(LAYOUTS_PANEL_ID);
+      // A covered layouts panel comes back on top instead of closing.
+      const isOpen =
+        cesdk.panels.getState(LAYOUTS_PANEL_ID).status === 'visible';
       builder.Button('photobook-page-layouts', {
         label: `libraries.${LAYOUTS_SOURCE_ID}.label`,
         icon: LAYOUTS_ICON,
@@ -65,7 +67,7 @@ export function setupCanvas(cesdk: CreativeEditorSDK): void {
         isActive: isOpen,
         onClick: () => {
           if (isOpen) {
-            cesdk.ui.closePanel(LAYOUTS_PANEL_ID);
+            cesdk.panels.close(LAYOUTS_PANEL_ID);
           } else {
             openLayoutsPanel(cesdk);
           }
@@ -121,6 +123,7 @@ export function setupCanvas(cesdk: CreativeEditorSDK): void {
       // ============================
       'ly.img.replace.canvasMenu',
       'ly.img.text.edit.canvasMenu',
+      'photobook.content.clear.canvasMenu',
       'ly.img.separator',
 
       // ============================
