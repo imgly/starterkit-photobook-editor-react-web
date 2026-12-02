@@ -119,6 +119,23 @@ export function setPageDimensions(
   engine.block.setFloat(scene, 'scene/pageDimensions/height', size.height);
 }
 
+/** The gap between two spreads, in screen pixels. */
+const SPREAD_GAP = 96;
+
+/**
+ * Sets the gap between the spreads of the loaded book.
+ *
+ * A style scene stores its own gap, so this runs after the scene loads.
+ *
+ * @param engine - The engine holding the loaded scene
+ */
+export function setSpreadGap(engine: CreativeEditorSDK['engine']): void {
+  const [stack] = engine.block.findByType('stack');
+  if (stack == null) return;
+  engine.block.setFloat(stack, 'stack/spacing', SPREAD_GAP);
+  engine.block.setBool(stack, 'stack/spacingInScreenspace', true);
+}
+
 /**
  * The asset root a scene hangs off: its parent directory. The kit's scenes sit
  * beside the `layouts` folder they draw from, so the scene URL locates both.

@@ -31,17 +31,13 @@ export const PAGE_KIND = {
 
 /** Opens the layouts panel. */
 export function openLayoutsPanel(cesdk: CreativeEditorSDK): void {
-  cesdk.ui.openPanel(LAYOUTS_PANEL_ID);
+  cesdk.panels.open(LAYOUTS_PANEL_ID);
 }
 
 /** The library entry for uploaded photos; its asset source is a different id. */
 export const PHOTOS_LIBRARY_ENTRY = 'ly.img.upload';
 
-/**
- * The asset library payload for the photos panel. `isPanelOpen` compares
- * payloads structurally, so every open and toggle site must use this one
- * value.
- */
+/** The options that open the asset library on the photos. */
 export const PHOTOS_PANEL_PAYLOAD = {
   payload: {
     entries: [PHOTOS_LIBRARY_ENTRY],
@@ -51,5 +47,5 @@ export const PHOTOS_PANEL_PAYLOAD = {
 
 /** Opens the photos asset library panel. */
 export function openPhotosPanel(cesdk: CreativeEditorSDK): void {
-  cesdk.ui.openPanel('//ly.img.panel/assetLibrary', PHOTOS_PANEL_PAYLOAD);
+  cesdk.panels.open('ly.img.panel.assetLibrary', PHOTOS_PANEL_PAYLOAD);
 }

@@ -4,7 +4,8 @@
  * One home for the rule that decides what counts as placeholder content:
  * an image slot without a photo, and a text block whose content still
  * equals the template text it was stamped with. Autofill, the layouts
- * plugin, and validation all share these predicates.
+ * plugin, and validation all share these predicates. It also clears the
+ * content of a slot.
  */
 
 import type CreativeEditorSDK from '@cesdk/cesdk-js';
@@ -26,7 +27,9 @@ export function isPhotoBlock(engine: CreativeEngine, block: number): boolean {
   if (!engine.block.supportsFill(block)) return false;
   const fill = engine.block.getFill(block);
   return (
-    engine.block.isValid(fill) && engine.block.getType(fill) === IMAGE_FILL_TYPE
+    fill != null &&
+    engine.block.isValid(fill) &&
+    engine.block.getType(fill) === IMAGE_FILL_TYPE
   );
 }
 
@@ -39,7 +42,7 @@ export interface PhotoFill {
 /** Reads a block's photo fill; both fields empty when it has none. */
 export function getPhotoFill(engine: CreativeEngine, block: number): PhotoFill {
   const fill = engine.block.getFill(block);
-  if (!engine.block.isValid(fill)) {
+  if (fill == null || !engine.block.isValid(fill)) {
     return { imageFileURI: '', sourceSet: [] };
   }
   return {
@@ -66,8 +69,10 @@ export function setPhotoFill(
   photo: PhotoFill
 ): void {
   const fill = engine.block.getFill(block);
+  if (fill == null) return;
   engine.block.setString(fill, 'fill/image/imageFileURI', photo.imageFileURI);
   engine.block.setSourceSet(fill, 'fill/image/sourceSet', photo.sourceSet);
+  engine.block.setString(fill, 'fill/image/previewFileURI', '');
   engine.block.resetCrop(block);
 
   const isFilled = photo.imageFileURI !== '' || photo.sourceSet.length > 0;
@@ -121,6 +126,44 @@ export function getDefaultText(
 ): string | null {
   if (!engine.block.hasMetadata(block, DEFAULT_TEXT_METADATA_KEY)) return null;
   return engine.block.getMetadata(block, DEFAULT_TEXT_METADATA_KEY);
+}
+
+/**
+ * True when the reader may clear the block: a photo slot holding a photo,
+ * or a text holding any text.
+ */
+export function canClearContent(
+  engine: CreativeEngine,
+  block: number
+): boolean {
+  if (isPhotoBlock(engine, block)) {
+    return (
+      getPhotoURI(engine, block) !== '' &&
+      engine.block.isAllowedByScope(block, 'fill/change')
+    );
+  }
+  return (
+    engine.block.getType(block) === TEXT_TYPE &&
+    engine.block.getString(block, 'text/text') !== '' &&
+    engine.block.isAllowedByScope(block, 'text/edit')
+  );
+}
+
+/** Empties a photo slot, or removes all text from a text block; ignores other blocks. */
+export function clearContent(engine: CreativeEngine, block: number): void {
+  if (isPhotoBlock(engine, block)) {
+    setPhotoFill(engine, block, { imageFileURI: '', sourceSet: [] });
+    return;
+  }
+  if (engine.block.getType(block) !== TEXT_TYPE) return;
+  // An empty text sized to its content shrinks to a line too thin to click,
+  // so the box keeps its width.
+  if (engine.block.getWidthMode(block) === 'Auto') {
+    const width = engine.block.getFrameWidth(block);
+    engine.block.setWidthMode(block, 'Absolute');
+    engine.block.setWidth(block, width);
+  }
+  engine.block.setString(block, 'text/text', '');
 }
 
 /** A text block whose content still equals its stamp is placeholder text. */

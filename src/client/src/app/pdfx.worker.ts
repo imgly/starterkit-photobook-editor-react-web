@@ -14,8 +14,7 @@ export interface ConvertRequest {
 }
 
 export type ConvertResponse =
-  | { ok: true; pdf: Blob }
-  | { ok: false; error: string };
+  { ok: true; pdf: Blob } | { ok: false; error: string };
 
 self.onmessage = async (event: MessageEvent<ConvertRequest>) => {
   const { pdf, options, assetBaseURL } = event.data;

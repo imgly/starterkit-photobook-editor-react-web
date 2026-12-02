@@ -19,6 +19,7 @@
  */
 
 import type CreativeEditorSDK from '@cesdk/cesdk-js';
+import type { CreativeEngine } from '@cesdk/cesdk-js';
 
 import {
   LAYOUTS_ICON,
@@ -39,10 +40,19 @@ const PHOTOBOOK_ICON_SET = `<svg xmlns="http://www.w3.org/2000/svg">
 </svg>`;
 
 /** The editor's built-in layer and page list panel. */
-const PAGES_PANEL_ID = '//ly.img.panel/layers';
+const PAGES_PANEL_ID = 'ly.img.panel.layerList';
 
 /** Every dock asset library opens into this one panel. */
-const ASSET_LIBRARY_PANEL_ID = '//ly.img.panel/assetLibrary';
+const ASSET_LIBRARY_PANEL_ID = 'ly.img.panel.assetLibrary';
+
+/**
+ * The dock panels act on the whole book, so crop mode disables their buttons.
+ * The dock stays in place, otherwise the canvas resizes and the auto zoom
+ * moves the view back to the first spread.
+ */
+function isCropping(engine: CreativeEngine): boolean {
+  return engine.editor.getEditMode() === 'Crop';
+}
 
 /**
  * Toggles one asset library, closing the pages panel first so the two never
@@ -54,15 +64,19 @@ function openLibrary(
   entries: string[],
   title: string
 ): void {
-  const payload = { entries, title };
-  const isOpen = cesdk.ui.isPanelOpen(ASSET_LIBRARY_PANEL_ID, { payload });
-  if (isOpen) {
-    cesdk.ui.closePanel(ASSET_LIBRARY_PANEL_ID);
+  // Only a library users see closes; a covered one comes back on top, since
+  // the library is pinned.
+  const isShown =
+    cesdk.panels.getState(ASSET_LIBRARY_PANEL_ID).status === 'visible' &&
+    cesdk.panels.getState(ASSET_LIBRARY_PANEL_ID).payload?.entries?.join() ===
+      entries.join();
+  if (isShown) {
+    cesdk.panels.close(ASSET_LIBRARY_PANEL_ID);
     return;
   }
-  cesdk.ui.closePanel(PAGES_PANEL_ID);
-  cesdk.ui.closePanel(LAYOUTS_PANEL_ID);
-  cesdk.ui.openPanel(ASSET_LIBRARY_PANEL_ID, { payload });
+  cesdk.panels.close(PAGES_PANEL_ID);
+  cesdk.panels.close(LAYOUTS_PANEL_ID);
+  cesdk.panels.open(ASSET_LIBRARY_PANEL_ID, { payload: { entries, title } });
 }
 
 /** The page list lives behind its own dock button, so it can carry the kit's
@@ -70,24 +84,30 @@ function openLibrary(
 function registerPagesDock(cesdk: CreativeEditorSDK): void {
   cesdk.ui.registerComponent(
     'photobook.pages.dock',
-    ({ builder: { Button } }) => {
+    ({ builder: { Button }, engine }) => {
       if (cesdk.features.evaluate('ly.img.layerList').status !== 'available')
         return;
-      const isOpen = cesdk.ui.isPanelOpen(PAGES_PANEL_ID);
+      const isShown =
+        cesdk.panels.getState(PAGES_PANEL_ID).status === 'visible';
       Button('photobook.pages.dock', {
         label: 'photobook.dock.pages.label',
         icon: '@photobook/BookOpen',
-        isSelected: isOpen,
+        isSelected: isShown,
+        isDisabled: isCropping(engine),
         onClick: () => {
-          if (isOpen) {
-            cesdk.ui.closePanel(PAGES_PANEL_ID);
+          if (isShown) {
+            cesdk.panels.close(PAGES_PANEL_ID);
+            return;
+          }
+          if (cesdk.panels.getState(PAGES_PANEL_ID).status !== 'closed') {
+            cesdk.panels.open(PAGES_PANEL_ID);
             return;
           }
           // The asset libraries share one panel and replace each other, so
           // this one closes them to take the same slot.
-          cesdk.ui.closePanel(ASSET_LIBRARY_PANEL_ID);
-          cesdk.ui.closePanel(LAYOUTS_PANEL_ID);
-          cesdk.ui.openPanel(PAGES_PANEL_ID);
+          cesdk.panels.close(ASSET_LIBRARY_PANEL_ID);
+          cesdk.panels.close(LAYOUTS_PANEL_ID);
+          cesdk.panels.open(PAGES_PANEL_ID);
         }
       });
     }
@@ -101,20 +121,26 @@ function registerPagesDock(cesdk: CreativeEditorSDK): void {
 function registerLayoutsDock(cesdk: CreativeEditorSDK): void {
   cesdk.ui.registerComponent(
     'photobook.layouts.dock',
-    ({ builder: { Button } }) => {
-      const isOpen = cesdk.ui.isPanelOpen(LAYOUTS_PANEL_ID);
+    ({ builder: { Button }, engine }) => {
+      const isShown =
+        cesdk.panels.getState(LAYOUTS_PANEL_ID).status === 'visible';
       Button('photobook.layouts.dock', {
         label: `libraries.${LAYOUTS_SOURCE_ID}.label`,
         icon: LAYOUTS_ICON,
-        isSelected: isOpen,
+        isSelected: isShown,
+        isDisabled: isCropping(engine),
         onClick: () => {
-          if (isOpen) {
-            cesdk.ui.closePanel(LAYOUTS_PANEL_ID);
+          if (isShown) {
+            cesdk.panels.close(LAYOUTS_PANEL_ID);
             return;
           }
-          cesdk.ui.closePanel(ASSET_LIBRARY_PANEL_ID);
-          cesdk.ui.closePanel(PAGES_PANEL_ID);
-          cesdk.ui.openPanel(LAYOUTS_PANEL_ID);
+          if (cesdk.panels.getState(LAYOUTS_PANEL_ID).status !== 'closed') {
+            cesdk.panels.open(LAYOUTS_PANEL_ID);
+            return;
+          }
+          cesdk.panels.close(ASSET_LIBRARY_PANEL_ID);
+          cesdk.panels.close(PAGES_PANEL_ID);
+          cesdk.panels.open(LAYOUTS_PANEL_ID);
         }
       });
     }
@@ -163,6 +189,7 @@ export function setupDock(cesdk: CreativeEditorSDK): void {
       key: 'photobook.photos',
       icon: '@imgly/Image',
       label: 'photobook.dock.photos.label',
+      isDisabled: () => isCropping(cesdk.engine),
       onClick: () =>
         openLibrary(
           cesdk,
