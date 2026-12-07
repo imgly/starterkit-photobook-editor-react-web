@@ -63,6 +63,9 @@ export async function exportPhotobookInBrowser(
     // PDF/X conversion.
     const exportOptions = {
       mimeType: 'application/pdf' as const,
+      // Keeps each solid CMYK color and K-only black as it is for the PDF/X
+      // conversion, which converts only the RGB content.
+      outputColorSpace: 'CMYK' as const,
       exportPdfWithHighCompatibility: false,
       // A print shop cuts, folds and aligns by these. They sit outside the
       // bleed, so the PDF page grows around the unchanged trim and bleed boxes.

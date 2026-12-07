@@ -37,6 +37,7 @@
 import type CreativeEditorSDK from '@cesdk/cesdk-js';
 
 import { PAGE_TYPE } from '../../../constants';
+import { canClearContent, clearContent } from '../../../placeholders';
 
 /**
  * Register and configure custom UI components.
@@ -107,5 +108,29 @@ export function setupComponents(cesdk: CreativeEditorSDK): void {
       onClick: () => cesdk.actions.run('page.add')
     });
   });
+  // #endregion
+
+  // #region Clear Content
+  // Empties the selected photo slot, or removes all text from the selected
+  // text box. The block itself stays, so the layout keeps its shape.
+  cesdk.ui.registerComponent(
+    'photobook.content.clear.canvasMenu',
+    ({ builder, engine }) => {
+      const selection = engine.block.findAllSelected();
+      const [block] = selection;
+      if (selection.length !== 1 || block == null) return;
+      if (!canClearContent(engine, block)) return;
+
+      builder.Button('photobook-content-clear', {
+        tooltip: 'photobook.content.clear',
+        icon: '@imgly/None',
+        variant: 'plain',
+        onClick: () => {
+          clearContent(engine, block);
+          engine.editor.addUndoStep();
+        }
+      });
+    }
+  );
   // #endregion
 }

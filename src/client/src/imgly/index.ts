@@ -15,6 +15,7 @@ import {
   assetsBaseURLOf,
   getSceneLayoutFormat,
   setPageDimensions,
+  setSpreadGap,
   type PhotobookSize
 } from './photobook';
 
@@ -63,6 +64,7 @@ export async function initPhotobookEditor(
   await cesdk.load(sceneURL);
 
   setPageDimensions(cesdk.engine, size);
+  setSpreadGap(cesdk.engine);
 
   // A spread the reader adds takes the permissions the style scene gives the
   // book's own spreads and pages.
@@ -80,10 +82,4 @@ export async function initPhotobookEditor(
   );
 
   openPhotosPanel(cesdk);
-
-  // The reader's undo history starts after editor setup.
-  const previousHistory = cesdk.engine.editor.getActiveHistory();
-  cesdk.engine.editor.setActiveHistory(cesdk.engine.editor.createHistory());
-  cesdk.engine.editor.destroyHistory(previousHistory);
-  cesdk.engine.editor.addUndoStep();
 }

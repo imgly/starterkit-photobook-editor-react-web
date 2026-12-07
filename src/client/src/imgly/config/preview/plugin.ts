@@ -44,7 +44,7 @@ export class PhotobookPreviewConfig implements EditorPlugin {
       // #endregion
 
       // #region Compatibility
-      cesdk.setEditorCompatibilityVersion('1.87.0');
+      cesdk.setEditorCompatibilityVersion('1.88.0-rc.2');
       // #endregion
 
       setupFeatures(cesdk);
