@@ -287,7 +287,7 @@ export function findLayoutTargets(
   const selectedType =
     selected != null ? engine.block.getType(selected) : undefined;
   const page =
-    selectedType === PAGE_SLICE_TYPE
+    selected != null && selectedType === PAGE_SLICE_TYPE
       ? engine.block.getParent(selected)
       : selectedType === PAGE_TYPE
         ? selected

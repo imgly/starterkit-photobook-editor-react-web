@@ -155,8 +155,8 @@ export async function addBookSpread(
     closing != null ? scopes.closingSpread : scopes.spread
   );
   pages.forEach((page) => applyScopes(engine, page, scopes.page));
-  if (closing != null) {
-    const blank = pages[pages.length - 1];
+  const blank = pages[pages.length - 1];
+  if (closing != null && blank != null) {
     makeBlank(engine, blank);
     applyScopes(engine, blank, scopes.blank);
   }

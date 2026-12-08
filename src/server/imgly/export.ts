@@ -195,6 +195,9 @@ async function runExport(
     let lastLoggedPercent = 0;
     const exportOptions = {
       mimeType: 'application/pdf',
+      // Keeps each solid CMYK color and K-only black as it is for the PDF/X
+      // conversion, which converts only the RGB content.
+      outputColorSpace: 'CMYK',
       exportPdfWithHighCompatibility: false,
       exportPdfWithCropMarks: true,
       exportPdfWithFoldMarks: true,

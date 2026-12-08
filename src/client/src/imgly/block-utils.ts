@@ -106,10 +106,14 @@ export function getPageLocalBoundingBox(
   // corners about that point and take their extent.
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);
-  const cornerX = [0, width, width, 0];
-  const cornerY = [0, 0, height, height];
-  const rotatedX = cornerX.map((cx, index) => cx * cos - cornerY[index] * sin);
-  const rotatedY = cornerX.map((cx, index) => cx * sin + cornerY[index] * cos);
+  const corners = [
+    [0, 0],
+    [width, 0],
+    [width, height],
+    [0, height]
+  ] as const;
+  const rotatedX = corners.map(([cx, cy]) => cx * cos - cy * sin);
+  const rotatedY = corners.map(([cx, cy]) => cx * sin + cy * cos);
   return [
     x + Math.min(...rotatedX),
     y + Math.min(...rotatedY),
