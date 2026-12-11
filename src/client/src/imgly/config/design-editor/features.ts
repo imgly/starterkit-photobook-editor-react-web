@@ -50,7 +50,7 @@ export function setupFeatures(cesdk: CreativeEditorSDK): void {
       options: {
         image: { enabled: false },
         video: { enabled: false },
-        // Color mode of each color picker: 'RGB', 'CMYK', or 'Any' for both
+        // Color mode of each color picker: 'RGB', 'CMYK', 'Gray', or 'Any' for each of them
         color: { options: { picker: { colorMode: 'Any' } } }
       }
     },
@@ -151,17 +151,29 @@ export function setupFeatures(cesdk: CreativeEditorSDK): void {
           when: { narrow: isSingleTextBlock },
           options: { picker: { colorMode: 'Any' } }
         },
+        highlight: { enabled: false },
         styles: { enabled: false }
       }
     },
     // 'ly.img.timing': { enabled: true },
     'ly.img.transform': { enabled: true },
     // 'ly.img.transitions': { enabled: true },
-    'ly.img.trim': { enabled: true }
-    // 'ly.img.variables': { enabled: true },
+    'ly.img.trim': { enabled: true },
+    // The SDK offers this feature to Creators only, and the shared font library
+    // needs it for every role.
+    'ly.img.variables': {
+      enabled: true,
+      when: { extend: () => true },
+      options: {
+        bind: { enabled: false },
+        rename: { enabled: false },
+        delete: { enabled: false }
+      }
+    }
     // 'ly.img.vectorEdit': { enabled: true },
     // 'ly.img.video.caption': { enabled: true },
     // 'ly.img.video.timeline': { enabled: true },
+    // 'ly.img.video.voiceover': { enabled: true },
     // 'ly.img.volume': { enabled: true },
   });
 }

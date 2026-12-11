@@ -7,8 +7,13 @@
 import type CreativeEditorSDK from '@cesdk/cesdk-js';
 
 import { rememberBookScopes } from './add-spread';
+import { applyColorScheme } from './color-schemes';
 import { configurePhotobookEditor } from './editor';
 import { stampDefaultTexts } from './placeholders';
+import {
+  bindTextTypefaces,
+  followSelectionWithTypefaceLibrary
+} from './typeface-variables';
 import { openPhotosPanel } from './constants';
 import { LayoutsAssetSourcePlugin } from './plugins/layouts/layout';
 import {
@@ -31,8 +36,23 @@ export type { PhotoRef, RemotePhotoAsset } from './photos';
 export { autoFillPhotobook, autoFillPhotobookTexts } from './autofill';
 export type { PhotobookTextContent } from './autofill';
 export { enterPreviewMode, type PreviewModeOptions } from './preview-mode';
+export {
+  createScreenAnchors,
+  type AnchorPoint,
+  type ScreenAnchors
+} from './screen-anchors';
+export {
+  ADD_SPREAD_ANCHOR,
+  addSpreadAfter,
+  getAddSpreadButtons,
+  onSpreadsChanged,
+  type AddSpreadButton
+} from './add-spread-buttons';
 export { LAYOUTS_SOURCE_ID } from './constants';
-export { LayoutsAssetSourcePlugin } from './plugins/layouts/layout';
+export {
+  LayoutsAssetSourcePlugin,
+  type LayoutFormat
+} from './plugins/layouts/layout';
 export {
   assetsBaseURLOf,
   getLayoutFormat,
@@ -53,15 +73,19 @@ export {
  * @param cesdk - The instance to configure
  * @param sceneURL - Absolute URL of the photobook scene to load
  * @param size - The size a page added later is created at
+ * @param scheme - The index of the color scheme to open the book in, by
+ * default its first, the style's own colors
  */
 export async function initPhotobookEditor(
   cesdk: CreativeEditorSDK,
   sceneURL: string,
-  size: PhotobookSize
+  size: PhotobookSize,
+  scheme = 0
 ) {
   await configurePhotobookEditor(cesdk);
 
   await cesdk.load(sceneURL);
+  applyColorScheme(cesdk.engine, scheme);
 
   setPageDimensions(cesdk.engine, size);
   setSpreadGap(cesdk.engine);
@@ -73,6 +97,9 @@ export async function initPhotobookEditor(
   // Text blocks remember their template text, so validation can tell
   // placeholder text from user content.
   stampDefaultTexts(cesdk.engine);
+
+  bindTextTypefaces(cesdk.engine);
+  followSelectionWithTypefaceLibrary(cesdk);
 
   await cesdk.addPlugin(
     new LayoutsAssetSourcePlugin(

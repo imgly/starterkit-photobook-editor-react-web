@@ -1,0 +1,8 @@
+.photobook-canvas-anchors {
+  position: absolute;
+  inset: 0;
+  /* `clip`, not `hidden`: the focus on a control outside the canvas would
+     scroll a `hidden` layer and move every control off its block. */
+  overflow: clip;
+  pointer-events: none;
+}

@@ -1,0 +1,54 @@
+.photobook-add-spread {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  height: 32px;
+  min-width: max-content;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--ubq-border_radius-s);
+  background: none;
+  color: var(--ubq-foreground-default);
+  font-family: var(
+    --ubq-typography-font_family,
+    var(--ubq-typography-button-m-font_family)
+  );
+  font-size: var(--ubq-typography-button-m-size);
+  font-weight: var(--ubq-typography-button-m-weight);
+  letter-spacing: var(--ubq-typography-button-m-letter_spacing);
+  line-height: var(--ubq-typography-button-m-line_height);
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+}
+.photobook-add-spread[hidden] {
+  display: none;
+}
+/* Opacity, not visibility, so the hidden button still takes the hover and the focus.
+   A touch screen has no hover to reveal a button, so every button shows there. */
+@media (hover: hover) {
+  .photobook-add-spread:not(:hover, :focus-visible, :last-of-type) {
+    opacity: 0;
+  }
+}
+.photobook-add-spread:hover:not(:active) {
+  background: var(--ubq-interactive-hover);
+}
+.photobook-add-spread:active {
+  background: var(--ubq-interactive-pressed);
+}
+.photobook-add-spread:focus-visible {
+  outline: 2px solid #562dff;
+  outline-offset: 2px;
+}
+.photobook-add-spread svg {
+  flex-shrink: 0;
+  inline-size: calc(var(--ubq-scale-base) * 4);
+  block-size: calc(var(--ubq-scale-base) * 4);
+}
+.photobook-add-spread span {
+  margin-inline: var(--ubq-margin-xs);
+}

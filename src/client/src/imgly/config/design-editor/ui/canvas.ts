@@ -88,9 +88,6 @@ export function setupCanvas(cesdk: CreativeEditorSDK): void {
     [
       // Needs the `ly.img.settings` feature enabled in config/features.ts:
       // 'ly.img.settings.canvasBar',
-      'ly.img.spacer',
-      'photobook.page.add.canvasBar',
-      'ly.img.spacer'
     ]
   );
   // #endregion
@@ -172,7 +169,9 @@ export function setupCanvas(cesdk: CreativeEditorSDK): void {
       'ly.img.text.list.unordered.canvasMenu',
       'ly.img.text.list.ordered.canvasMenu',
       'ly.img.separator',
-      'ly.img.text.variables.canvasMenu'
+      'ly.img.text.variables.canvasMenu',
+      'ly.img.separator',
+      'ly.img.text.highlight.canvasMenu'
     ]
   );
   // #endregion

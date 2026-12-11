@@ -127,7 +127,10 @@ starterkit-photobook-editor-react-web/
 │   │       │   ├── StartScreen/      # Size, style, and photo distribution
 │   │       │   ├── UploadModal/      # Photo upload
 │   │       │   ├── ValidationSidebar/ # Live validation results
+│   │       │   ├── AddSpreadButtons/ # The Add Spread button under each spread
+│   │       │   ├── CanvasAnchors/    # Places React elements over the canvas
 │   │       │   ├── export.ts         # Export client (browser or server)
+│   │       │   ├── style-previews.ts # The previews of each style
 │   │       │   └── print-ready-pdf.ts # PDF/X-4 conversion
 │   │       └── imgly/            # Reusable editor logic
 │   │           ├── index.ts          # Editor initialization
@@ -137,7 +140,11 @@ starterkit-photobook-editor-react-web/
 │   │           │   └── preview/      # The preview configuration
 │   │           ├── plugins/layouts/  # Layouts library
 │   │           ├── autofill.ts       # Photo auto-fill
-│   │           ├── add-spread.ts     # Add Page: a spread at the end of the book
+│   │           ├── color-schemes.ts  # Opens the book in a color scheme
+│   │           ├── typeface-variables.ts # Shared fonts
+│   │           ├── add-spread.ts     # Adds a spread after a spread or at the end
+│   │           ├── add-spread-buttons.ts # What the Add Spread buttons show and do
+│   │           ├── screen-anchors.ts # Tracks points of blocks on screen
 │   │           ├── preview-mode.ts   # Switches to the preview and back
 │   │           ├── spreads.ts        # The book as page spreads
 │   │           └── validation.ts     # Design validation
@@ -179,10 +186,12 @@ The Vite configuration serves the shared Ghostscript worker during development a
 
 ## Key Capabilities
 
-- **Start Screen** – Pick a book size, a style, and how photos spread across pages
+- **Start Screen** – Pick a book size, a style with its color scheme, and how photos spread across pages, with a preview of each style
+- **Shared Fonts** – Texts that start in the same font change their font together
 - **Layouts Library** – Switch page layouts without losing photos
 - **Photo Auto-Fill** – Place each photo in the slot that crops it least, and fill the captions
 - **Design Validation** – Live checks for print problems, listed in a sidebar
+- **Add Spread** – A button under each spread adds two pages after it
 - **Spread Preview** – Review the book as page spreads inside the editor
 - **Print-Ready Export** – PDF/X-4 (FOGRA39), in the browser or on a Node server
 

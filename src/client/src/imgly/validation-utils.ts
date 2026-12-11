@@ -14,7 +14,8 @@ import {
   getPhotoFill
 } from './placeholders';
 import { fetchImageResolution } from './photos';
-import { getBookPageBlocks, getBookPages } from './spreads';
+import { PAGE_SLICE_TYPE } from './constants';
+import { getBookPages, type BookPage } from './spreads';
 
 type CreativeEngine = CreativeEditorSDK['engine'];
 
@@ -192,12 +193,45 @@ export function getDuplicateImageBlocks(engine: CreativeEngine): number[] {
 }
 
 /**
+ * How far a block must reach into a page of the book to cover it, in design
+ * units. A layout block cut at the fold can end a rounding error past it.
+ */
+const COVER_TOLERANCE = 0.01;
+
+/** Whether a block overlaps a page of the book. */
+function coversBookPage(
+  engine: CreativeEngine,
+  blockId: number,
+  { page, rect }: BookPage
+): boolean {
+  const box = getPageLocalBoundingBox(engine, blockId, page);
+  if (box == null) return false;
+  const pageBox: BoundingBox = [
+    rect.x + COVER_TOLERANCE,
+    rect.y + COVER_TOLERANCE,
+    rect.x + rect.width - COVER_TOLERANCE,
+    rect.y + rect.height - COVER_TOLERANCE
+  ];
+  return getElementOverlap(pageBox, box) > 0;
+}
+
+/**
  * Returns the pages of the book that hold no block: a page slice of a
- * spread, or a page without page slices.
+ * spread, or a page without page slices. A block is on a page when the page
+ * owns it or when it overlaps the page. The engine gives a block that
+ * crosses the fold to one page only, so the facing page needs the overlap.
  */
 export function getEmptyPages(engine: CreativeEngine): number[] {
   return getBookPages(engine)
-    .filter((bookPage) => getBookPageBlocks(engine, bookPage).length === 0)
+    .filter((bookPage) => {
+      const isOnPage = (blockId: number) =>
+        engine.block.getOwningPageSlice(blockId) === bookPage.pageSlice ||
+        coversBookPage(engine, blockId, bookPage);
+      return !engine.block
+        .getChildren(bookPage.page)
+        .filter((child) => engine.block.getType(child) !== PAGE_SLICE_TYPE)
+        .some(isOnPage);
+    })
     .map((bookPage) => bookPage.pageSlice ?? bookPage.page);
 }
 

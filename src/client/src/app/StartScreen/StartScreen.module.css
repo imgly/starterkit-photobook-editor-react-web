@@ -12,7 +12,8 @@
 
 .selectionPage {
   display: flex;
-  width: 240px;
+  width: 376px;
+  max-width: 100%;
   flex-direction: column;
   justify-content: center;
   gap: 16px;
