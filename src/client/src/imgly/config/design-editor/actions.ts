@@ -66,6 +66,7 @@ const DUPLICATED_SCOPES: Scope[] = [
   'lifecycle/destroy',
   'lifecycle/duplicate',
   'shape/change',
+  'spread/pageCount',
   'stroke/change',
   'text/character',
   'text/edit'
@@ -172,42 +173,42 @@ export function setupActions(cesdk: CreativeEditorSDK): void {
   // whole spread.
   cesdk.actions.register('page.add', () => {
     const { engine } = cesdk;
-    return addBookSpread(engine, () =>
-      cesdk.actions.run('page.addSpread', {
-        index: engine.scene.getPages().length
-      })
+    return addBookSpread(engine, (index) =>
+      cesdk.actions.run('page.addSpread', { index })
     );
   });
   // #endregion
 
   // #region Duplicate Action
   const duplicateSelection = cesdk.actions.get('selection.duplicate')!;
-  cesdk.actions.register('selection.duplicate', async () => {
-    const sources = cesdk.engine.block.findAllSelected();
-    const stored = sources.map((source) =>
-      withDescendants(cesdk, source).map((block) =>
-        DUPLICATED_SCOPES.map(
-          (scope) =>
-            [scope, cesdk.engine.block.isScopeEnabled(block, scope)] as const
+  cesdk.actions.register(
+    'selection.duplicate',
+    async ({ blocks }: { blocks?: number[] } = {}) => {
+      // Menus pass the blocks they act on; shortcuts and buttons duplicate the selection.
+      const sources = blocks ?? cesdk.engine.block.findAllSelected();
+      const stored = sources.map((source) =>
+        withDescendants(cesdk, source).map((block) =>
+          DUPLICATED_SCOPES.map(
+            (scope) =>
+              [scope, cesdk.engine.block.isScopeEnabled(block, scope)] as const
+          )
         )
-      )
-    );
+      );
 
-    await duplicateSelection();
-
-    // `duplicateBlocks` selects the duplicates, so the new selection lines up
-    // with the sources it was made from.
-    const duplicates = cesdk.engine.block.findAllSelected();
-    duplicates.forEach((duplicate, index) => {
-      const scopesBySource = stored[index];
-      if (scopesBySource == null) return;
-      withDescendants(cesdk, duplicate).forEach((block, position) => {
-        scopesBySource[position]?.forEach(([scope, enabled]) => {
-          cesdk.engine.block.setScopeEnabled(block, scope, enabled);
+      // The copies come back in the order of their sources.
+      const duplicates = (await duplicateSelection({ blocks: sources })) ?? [];
+      duplicates.forEach((duplicate, index) => {
+        const scopesBySource = stored[index];
+        if (scopesBySource == null) return;
+        withDescendants(cesdk, duplicate).forEach((block, position) => {
+          scopesBySource[position]?.forEach(([scope, enabled]) => {
+            cesdk.engine.block.setScopeEnabled(block, scope, enabled);
+          });
         });
       });
-    });
-  });
+      return duplicates;
+    }
+  );
   // #endregion
 
   // #region Export Image Action

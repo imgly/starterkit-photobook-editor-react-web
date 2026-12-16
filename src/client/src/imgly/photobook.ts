@@ -120,7 +120,7 @@ export function setPageDimensions(
 }
 
 /** The gap between two spreads, in screen pixels. */
-const SPREAD_GAP = 96;
+export const SPREAD_GAP = 96;
 
 /**
  * Sets the gap between the spreads of the loaded book.

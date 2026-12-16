@@ -41,6 +41,10 @@ export function setupTranslations(cesdk: CreativeEditorSDK): void {
       'libraries.ly.img.layouts.9 Images.label': '9 Images',
       'photobook.dock.pages.label': 'Pages',
       'photobook.content.clear': 'Clear content',
+      'photobook.text.typeface.tooltip': 'Font of the texts that share it',
+      // The kit opens this panel only for a shared font, and its generic
+      // "Set {{name}}" title would show the variable's internal name.
+      'component.variables.setValue': 'Font',
       'panel.photobook.layouts': 'Layouts',
       'photobook.layouts.single': '1 page',
       'photobook.layouts.spread': '2 pages',
@@ -62,6 +66,9 @@ export function setupTranslations(cesdk: CreativeEditorSDK): void {
       // The panel lists pages only, so its generic "Layers" title is wrong.
       'component.layerList': 'Pages',
       'photobook.navigationBar.preview': 'Preview',
+      'photobook.spread.add': 'Add Spread',
+      'photobook.spread.addAfter': 'Add Spread after spread {{number}}',
+      'photobook.spread.addAfterCover': 'Add Spread after the cover',
       'photobook.preview.back': 'Back to Edit',
       'photobook.preview.pageLabel': 'Page {{pages}} / {{total}}',
       'photobook.preview.export': 'Export as PDF',
@@ -100,6 +107,8 @@ export function setupTranslations(cesdk: CreativeEditorSDK): void {
       'libraries.ly.img.layouts.9 Images.label': '9 Bilder',
       'photobook.dock.photos.label': 'Fotos',
       'photobook.content.clear': 'Inhalt leeren',
+      'photobook.text.typeface.tooltip': 'Schrift der Texte, die sie teilen',
+      'component.variables.setValue': 'Schrift',
       'panel.photobook.layouts': 'Layouts',
       'photobook.layouts.single': '1 Seite',
       'photobook.layouts.spread': '2 Seiten',
@@ -118,6 +127,11 @@ export function setupTranslations(cesdk: CreativeEditorSDK): void {
       'photobook.photos.dragToPlace':
         'Fotos können nicht hinzugefügt werden. Ziehen Sie ein Foto auf einen leeren Platzhalter oder ersetzen Sie ein vorhandenes.',
       'photobook.navigationBar.preview': 'Vorschau',
+      'photobook.spread.add': 'Doppelseite hinzufügen',
+      'photobook.spread.addAfter':
+        'Doppelseite nach Doppelseite {{number}} hinzufügen',
+      'photobook.spread.addAfterCover':
+        'Doppelseite nach dem Umschlag hinzufügen',
       'photobook.preview.back': 'Zurück zum Bearbeiten',
       'photobook.preview.pageLabel': 'Seite {{pages}} / {{total}}',
       'photobook.preview.export': 'Als PDF exportieren',
@@ -143,5 +157,43 @@ export function setupTranslations(cesdk: CreativeEditorSDK): void {
         'Das PDF konnte nicht heruntergeladen werden ({{status}})',
       'photobook.export.error.generic': 'Der Export ist fehlgeschlagen'
     }
+  });
+
+  setupPageTitles(cesdk);
+}
+
+/**
+ * Show the default page and spread titles in the editor language, such as "Seite 1" in German.
+ *
+ * The engine shows these settings for a page that keeps its default title template. The scene does not save
+ * them, so it keeps the English default and shows in the language of the editor that opens it next.
+ *
+ * @param cesdk - The CreativeEditorSDK instance to configure
+ */
+export function setupPageTitles(cesdk: CreativeEditorSDK): void {
+  const showPageTitles = () => {
+    cesdk.engine.editor.setSetting(
+      'page/title/defaultTemplate',
+      cesdk.i18n.translate('input.page.titleTemplate', {
+        interpolation: { skipOnVariables: true },
+        number: '{{ubq.page_index}}',
+        separator: '{{ubq.separator}}',
+        name: '{{ubq.name}}'
+      })
+    );
+    cesdk.engine.editor.setSetting(
+      'page/title/defaultTemplateWithPageSlices',
+      cesdk.i18n.translate('input.page.spreadTitleTemplate', {
+        interpolation: { skipOnVariables: true },
+        number: '{{ubq.page_with_page_slices_index}}'
+      })
+    );
+  };
+  showPageTitles();
+  const stopFollowingTheLocale = cesdk.i18n.onLocaleChange(showPageTitles);
+  // The next configuration sets the titles itself, so a reset ends this one.
+  const stopOnReset = cesdk.onReset(() => {
+    stopFollowingTheLocale();
+    stopOnReset();
   });
 }
