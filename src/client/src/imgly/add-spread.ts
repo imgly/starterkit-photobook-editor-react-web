@@ -120,26 +120,30 @@ function findClosingBlank(
 }
 
 /**
- * Adds an inside spread of two pages at the end of the book. When the book
- * closes on the blank inside of the back cover, that blank becomes a page,
- * and the new spread holds a page and the blank, so it closes the book. The
- * new spread and its pages take the permissions of the book's own. The
- * whole add is one undo step.
+ * Adds an inside spread of two pages, at the end of the book or at `index`.
+ * When the spread goes at the end of a book that closes on the blank inside
+ * of the back cover, that blank becomes a page, and the new spread holds a
+ * page and the blank, so it closes the book. The new spread and its pages
+ * take the permissions of the book's own. The whole add is one undo step.
  *
- * @param addSpread - Adds a spread of two empty pages at the end of the book
- *   and returns it, as the editor's `page.addSpread` action does. The editor
- *   records the undo step for it.
+ * @param addSpread - Adds a spread of two empty pages at the given index of
+ *   the book and returns it, as the editor's `page.addSpread` action does.
+ *   The editor records the undo step for it.
+ * @param index - Where the spread goes among the spreads of the book, the
+ *   jacket included. Defaults to the end.
  * @returns The new spread
  */
 export async function addBookSpread(
   engine: CreativeEngine,
-  addSpread: () => Promise<number>
+  addSpread: (index: number) => Promise<number>,
+  index = engine.scene.getPages().length
 ): Promise<number> {
   const scopes = rememberBookScopes(engine);
   // A book of single pages has no spread to copy, so the new one keeps the
   // permissions the editor gives it.
-  if (scopes == null) return addSpread();
-  const closing = findClosingBlank(engine);
+  if (scopes == null) return addSpread(index);
+  const atEnd = index >= engine.scene.getPages().length;
+  const closing = atEnd ? findClosingBlank(engine) : null;
   if (closing != null) {
     engine.block.setKind(closing.blank, '');
     engine.block.setVisible(closing.blank, true);
@@ -147,7 +151,7 @@ export async function addBookSpread(
     applyScopes(engine, closing.spread, scopes.spread);
   }
 
-  const spread = await addSpread();
+  const spread = await addSpread(index);
   const pages = engine.block.getPageSlices(spread);
   applyScopes(
     engine,

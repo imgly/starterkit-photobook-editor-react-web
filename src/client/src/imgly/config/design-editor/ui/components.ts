@@ -38,6 +38,10 @@ import type CreativeEditorSDK from '@cesdk/cesdk-js';
 
 import { PAGE_TYPE } from '../../../constants';
 import { canClearContent, clearContent } from '../../../placeholders';
+import {
+  getTypefaceVariable,
+  TYPEFACE_LIBRARY_PANEL_ID
+} from '../../../typeface-variables';
 
 /**
  * Register and configure custom UI components.
@@ -45,7 +49,7 @@ import { canClearContent, clearContent } from '../../../placeholders';
  * @param cesdk - The CreativeEditorSDK instance to configure
  */
 export function setupComponents(cesdk: CreativeEditorSDK): void {
-  // #region Page Move and Add
+  // #region Page Move
   // The cover, the spine and the back cover are transform
   // locked, and a locked page neither moves nor is passed by one.
   const selectedPage = (engine: CreativeEditorSDK['engine']) => {
@@ -99,15 +103,6 @@ export function setupComponents(cesdk: CreativeEditorSDK): void {
       });
     }
   );
-
-  cesdk.ui.registerComponent('photobook.page.add.canvasBar', ({ builder }) => {
-    builder.Button('photobook-page-add', {
-      label: 'component.layerList.addPage.page',
-      icon: '@imgly/MultipageFile',
-      variant: 'regular',
-      onClick: () => cesdk.actions.run('page.add')
-    });
-  });
   // #endregion
 
   // #region Clear Content
@@ -128,6 +123,42 @@ export function setupComponents(cesdk: CreativeEditorSDK): void {
         onClick: () => {
           clearContent(engine, block);
           engine.editor.addUndoStep();
+        }
+      });
+    }
+  );
+  // #endregion
+
+  // #region Shared Typeface
+  cesdk.ui.registerComponent(
+    'photobook.text.typeFace.inspectorBar',
+    ({ builder, engine }) => {
+      const selection = engine.block.findAllSelected();
+      const [block] = selection;
+      if (selection.length !== 1 || block == null) return;
+      const variable = getTypefaceVariable(engine, block);
+      if (variable == null) return;
+      const { typeface } = cesdk.features.evaluate('ly.img.text', {
+        blockId: block
+      }).options;
+      if (typeface.status !== 'available') return;
+
+      const isOpen =
+        cesdk.panels.getState(TYPEFACE_LIBRARY_PANEL_ID).status !== 'closed';
+      builder.Button('photobook-text-typeface', {
+        label: engine.variable.getTypeface(variable).name,
+        tooltip: 'photobook.text.typeface.tooltip',
+        trailingIcon: '@imgly/ChevronDown',
+        isSelected: isOpen,
+        isDisabled: !engine.block.isAllowedByScope(block, 'text/character'),
+        onClick: () => {
+          if (isOpen) {
+            cesdk.panels.close(TYPEFACE_LIBRARY_PANEL_ID);
+            return;
+          }
+          cesdk.panels.open(TYPEFACE_LIBRARY_PANEL_ID, {
+            payload: { variable }
+          });
         }
       });
     }
