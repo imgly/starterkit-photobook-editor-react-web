@@ -78,16 +78,8 @@ export const SIZE_OPTIONS: SizeOption[] = [
 ];
 
 export const STYLE_OPTIONS: StyleOption[] = [
-  {
-    id: 'playful',
-    label: 'Playful',
-    thumb: stylePlayfulThumb
-  },
-  {
-    id: 'chic',
-    label: 'Chic',
-    thumb: styleChicThumb
-  }
+  { id: 'playful', label: 'Playful', thumb: stylePlayfulThumb },
+  { id: 'chic', label: 'Chic', thumb: styleChicThumb }
 ];
 
 export const PHOTO_DISTRIBUTION_OPTIONS: PhotoDistributionOption[] = [

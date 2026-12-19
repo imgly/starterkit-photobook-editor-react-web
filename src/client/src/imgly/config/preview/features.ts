@@ -65,6 +65,7 @@ export function setupFeatures(cesdk: CreativeEditorSDK): void {
     // 'ly.img.vectorEdit': { enabled: true },
     // 'ly.img.video.caption': { enabled: true },
     // 'ly.img.video.timeline': { enabled: true },
+    // 'ly.img.video.voiceover': { enabled: true },
     // 'ly.img.volume': { enabled: true },
   });
 }

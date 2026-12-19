@@ -3,9 +3,10 @@
  *
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
+import { getLayoutFormat, type PhotobookStyleId } from '../../imgly';
 import {
   PHOTO_DISTRIBUTION_OPTIONS,
   SIZE_OPTIONS,
@@ -14,15 +15,23 @@ import {
   type SizeOption,
   type StyleOption
 } from '../photobook-options';
+import {
+  loadStylePreviews,
+  stylePreviewSchemes,
+  type StylePreviews
+} from '../style-previews';
 
+import StylePreview from './StylePreview';
 import styles from './StartScreen.module.css';
 
 interface StartScreenProps {
   selectedSize: SizeOption;
   selectedStyle: StyleOption;
+  selectedSchemes: Record<PhotobookStyleId, number>;
   selectedDistribution: PhotoDistributionId;
   onSizeChange: (size: SizeOption) => void;
   onStyleChange: (style: StyleOption) => void;
+  onSchemeChange: (style: PhotobookStyleId, scheme: number) => void;
   onDistributionChange: (distribution: PhotoDistributionId) => void;
   onUploadPhotos: () => void;
   onUseExamples: () => void;
@@ -30,9 +39,11 @@ interface StartScreenProps {
 export default function StartScreen({
   selectedSize,
   selectedStyle,
+  selectedSchemes,
   selectedDistribution,
   onSizeChange,
   onStyleChange,
+  onSchemeChange,
   onDistributionChange,
   onUploadPhotos,
   onUseExamples
@@ -40,6 +51,24 @@ export default function StartScreen({
   const selectedDistributionOption = PHOTO_DISTRIBUTION_OPTIONS.find(
     (option) => option.id === selectedDistribution
   );
+  const format = getLayoutFormat(selectedSize);
+
+  const [previews, setPreviews] = useState<StylePreviews | null>(null);
+  const [previewsFailed, setPreviewsFailed] = useState(false);
+  useEffect(() => {
+    let current = true;
+    loadStylePreviews()
+      .then((loaded) => {
+        if (current) setPreviews(loaded);
+      })
+      .catch((error) => {
+        console.error('Loading the style previews failed:', error);
+        if (current) setPreviewsFailed(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, []);
 
   return (
     <div className={styles.selectionWrapper}>
@@ -77,22 +106,23 @@ export default function StartScreen({
             <h2 className={styles.cardTitle}>2. Select a Style</h2>
             <div className={styles.presetGrid}>
               {STYLE_OPTIONS.map((style) => (
-                <button
+                <StylePreview
                   key={style.id}
-                  type="button"
-                  aria-pressed={style.id === selectedStyle.id}
-                  className={classNames(styles.presetOption, {
-                    [styles.selected]: style.id === selectedStyle.id
-                  })}
-                  onClick={() => onStyleChange(style)}
-                >
-                  <img
-                    className={styles.optionImage}
-                    src={style.thumb}
-                    alt=""
-                  />
-                  <span className={styles.presetLabel}>{style.label}</span>
-                </button>
+                  styleId={style.id}
+                  label={style.label}
+                  format={format}
+                  thumb={previewsFailed ? style.thumb : undefined}
+                  views={previews?.views ?? []}
+                  schemes={
+                    previews == null
+                      ? []
+                      : stylePreviewSchemes(previews, style.id, format)
+                  }
+                  scheme={selectedSchemes[style.id]}
+                  selected={style.id === selectedStyle.id}
+                  onSelect={() => onStyleChange(style)}
+                  onSchemeChange={(scheme) => onSchemeChange(style.id, scheme)}
+                />
               ))}
             </div>
           </div>

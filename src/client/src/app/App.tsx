@@ -9,6 +9,7 @@ import { CreativeEditor } from '@cesdk/cesdk-js/react';
 import type CreativeEditorSDK from '@cesdk/cesdk-js';
 import type { Configuration } from '@cesdk/cesdk-js';
 
+import { AddSpreadButtons } from './AddSpreadButtons/AddSpreadButtons';
 import StartScreen from './StartScreen/StartScreen';
 import { UploadModal } from './UploadModal/UploadModal';
 import { ValidationSidebar } from './ValidationSidebar/ValidationSidebar';
@@ -20,7 +21,8 @@ import {
   getLayoutFormat,
   getStyleSceneURL,
   initPhotobookEditor,
-  revokeUploadedPhotoURLs
+  revokeUploadedPhotoURLs,
+  type PhotobookStyleId
 } from '../imgly';
 import { exportPhotobook } from './export';
 import { EXAMPLE_PHOTOS } from './example-photos';
@@ -57,6 +59,9 @@ export default function App({ config }: AppProps) {
   );
   const [selectedDistribution, setSelectedDistribution] =
     useState<PhotoDistributionId>('autoFill');
+  const [selectedSchemes, setSelectedSchemes] = useState<
+    Record<PhotobookStyleId, number>
+  >({ playful: 0, chic: 0 });
 
   const isEditorOpen = screen !== 'start';
 
@@ -65,6 +70,7 @@ export default function App({ config }: AppProps) {
   const initOptionsRef = useRef({
     selectedSize,
     selectedStyle,
+    selectedSchemes,
     selectedDistribution,
     uploadedPhotos,
     useExamplePhotos
@@ -72,6 +78,7 @@ export default function App({ config }: AppProps) {
   initOptionsRef.current = {
     selectedSize,
     selectedStyle,
+    selectedSchemes,
     selectedDistribution,
     uploadedPhotos,
     useExamplePhotos
@@ -168,7 +175,12 @@ export default function App({ config }: AppProps) {
           getLayoutFormat(options.selectedSize),
           options.selectedStyle.id
         );
-        await initPhotobookEditor(cesdk, sceneURL, options.selectedSize);
+        await initPhotobookEditor(
+          cesdk,
+          sceneURL,
+          options.selectedSize,
+          options.selectedSchemes[options.selectedStyle.id]
+        );
 
         const photos = await addPhotosToUploadSource(
           cesdk.engine,
@@ -212,7 +224,7 @@ export default function App({ config }: AppProps) {
 
   // The preview is an editor configuration of its own: entering switches the
   // editor to it, leaving switches back to the design editor, which then
-  // needs the app's buttons again.
+  // needs the app's buttons again, also when the switch back fails.
   useEffect(() => {
     if (screen !== 'preview' || cesdk == null) return;
     const entered = enterPreviewMode(cesdk, {
@@ -221,8 +233,9 @@ export default function App({ config }: AppProps) {
     });
     return () => {
       void entered
-        .then((exitPreview) => exitPreview())
-        .then(() => insertNavigationButtons(cesdk))
+        .then((exitPreview) =>
+          exitPreview().finally(() => insertNavigationButtons(cesdk))
+        )
         .catch((error) => console.error('Leaving the preview failed:', error));
     };
   }, [screen, cesdk, insertNavigationButtons]);
@@ -233,9 +246,13 @@ export default function App({ config }: AppProps) {
         <StartScreen
           selectedSize={selectedSize}
           selectedStyle={selectedStyle}
+          selectedSchemes={selectedSchemes}
           selectedDistribution={selectedDistribution}
           onSizeChange={setSelectedSize}
           onStyleChange={setSelectedStyle}
+          onSchemeChange={(style, scheme) =>
+            setSelectedSchemes((schemes) => ({ ...schemes, [style]: scheme }))
+          }
           onDistributionChange={setSelectedDistribution}
           onUploadPhotos={handleUploadPhotos}
           onUseExamples={handleUseExamples}
@@ -272,6 +289,9 @@ export default function App({ config }: AppProps) {
             )}
           </div>
           {screen === 'editor' && <ValidationSidebar cesdk={cesdk} />}
+          {screen === 'editor' && cesdk != null && (
+            <AddSpreadButtons cesdk={cesdk} />
+          )}
         </div>
       )}
     </>
