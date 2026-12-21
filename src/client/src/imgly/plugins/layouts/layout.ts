@@ -41,6 +41,7 @@ import {
   stampDefaultTexts,
   type PhotoFill
 } from '../../placeholders';
+import { bindTextTypefaces } from '../../typeface-variables';
 
 import { clipToPage } from './fold';
 
@@ -72,7 +73,10 @@ function partitionBlocks(engine: CreativeEngine, roots: number[]) {
   };
 }
 
-/** Copies user-entered text with its font and color, slot by slot. */
+/**
+ * Copies user-entered text with its weight, style and color, slot by slot.
+ * The typeface variable of each new text sets its typeface.
+ */
 function copyTexts(
   engine: CreativeEngine,
   fromTexts: number[],
@@ -88,23 +92,20 @@ function copyTexts(
     // template text instead.
     if (fromText === getDefaultText(engine, fromBlock)) continue;
 
-    const fromFontFileUri = engine.block.getString(
-      fromBlock,
-      'text/fontFileUri'
-    );
-    try {
-      const fromTypeface = engine.block.getTypeface(fromBlock);
-      engine.block.setFont(toBlock, fromFontFileUri, fromTypeface);
-    } catch (error) {
-      console.warn('Copying the text font failed:', error);
-    }
-
     const fromTextFillColor = engine.block.getColor(
       fromBlock,
       'fill/solid/color'
     );
     engine.block.setString(toBlock, 'text/text', fromText);
     engine.block.setColor(toBlock, 'fill/solid/color', fromTextFillColor);
+    try {
+      const [fromWeight = 'normal'] =
+        engine.block.getTextFontWeights(fromBlock);
+      const [fromStyle = 'normal'] = engine.block.getTextFontStyles(fromBlock);
+      engine.block.setTextFontWeightAndStyle(toBlock, fromWeight, fromStyle);
+    } catch (error) {
+      console.warn('Copying the text weight and style failed:', error);
+    }
   }
 }
 
@@ -163,15 +164,23 @@ function pageNearestView(engine: CreativeEngine, bookPages: BookPage[]) {
 
 /**
  * The page of the book a single page layout applies to: the selected page of
- * a spread, or else the page of the current spread nearest the centre of the
- * canvas. The spine, a blank inside of a cover and a page that does not take
- * a layout are left out, so the list is empty when no page takes it.
+ * a spread or the page that holds the selected block, or else the page of the
+ * current spread nearest the centre of the canvas. The spine, a blank inside
+ * of a cover and a page that does not take a layout are left out, so the list
+ * is empty when no page takes it.
  */
 function getLayoutTargets(engine: CreativeEngine, page: number): BookPage[] {
   const bookPages = getBookPagesOf(engine, page);
   const [selected] = engine.block.findAllSelected();
+  const selectedPageSlice =
+    selected == null
+      ? null
+      : engine.block.getType(selected) === PAGE_SLICE_TYPE
+        ? selected
+        : engine.block.getOwningPageSlice(selected);
   const selectedPage = bookPages.find(
-    (bookPage) => bookPage.pageSlice != null && bookPage.pageSlice === selected
+    (bookPage) =>
+      bookPage.pageSlice != null && bookPage.pageSlice === selectedPageSlice
   );
   const candidates = (
     selectedPage != null
@@ -249,6 +258,9 @@ async function applyLayoutToBookPage(
 
     const from = partitionBlocks(engine, oldBlocks);
     const to = partitionBlocks(engine, newBlocks);
+    // Bound first, so each new text joins the group of the typeface the
+    // layout gave it, not of the old text.
+    bindTextTypefaces(engine, to.texts);
     copyTexts(engine, from.texts, to.texts);
     // An empty slot still carries the template's placeholder graphic, so
     // only slots holding a real photo are worth carrying over.
